@@ -140,7 +140,6 @@ window.Forest = (() => {
             button.classList.add('is-growing');
 
             const [theme, mode] = pick();
-            const [theme, mode] = pick();
             remember('theme', theme);
             remember('forest', mode);
             const old = root.querySelector('.forest-stage');
