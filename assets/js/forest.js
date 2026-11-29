@@ -22,6 +22,20 @@ window.Forest = (() => {
 
     const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
+    const recall = key => {
+        try {
+            return sessionStorage.getItem(key);
+        } catch {
+            return null;
+        }
+    };
+
+    const remember = (key, value) => {
+        try {
+            sessionStorage.setItem(key, value);
+        } catch { }
+    };
+
     const parse = color => {
         if (color[0] !== '#') return color.match(/[\d.]+/g).slice(0, 3).map(Number);
         const h = color.slice(1);
@@ -74,8 +88,9 @@ window.Forest = (() => {
 
     const start = () => {
         const root = document.querySelector('.forest');
-        const name = new URLSearchParams(location.search).get('forest') || 'trees';
-        if (!root || !modes[name]) return;
+        const query = new URLSearchParams(location.search).get('forest');
+        const name = [query, recall('forest'), 'trees'].find(n => modes[n]);
+        if (!root || !name) return;
 
         const html = document.documentElement;
         const button = root.querySelector('.leaf-regrow');
@@ -125,6 +140,9 @@ window.Forest = (() => {
             button.classList.add('is-growing');
 
             const [theme, mode] = pick();
+            const [theme, mode] = pick();
+            remember('theme', theme);
+            remember('forest', mode);
             const old = root.querySelector('.forest-stage');
             html.dataset.theme = theme;
 
