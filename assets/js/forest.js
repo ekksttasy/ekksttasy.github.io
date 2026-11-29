@@ -1,17 +1,39 @@
 window.Forest = (() => {
     const modes = {};
+    const THEMES = ['beech', 'spruce', 'redwood'];
+    const COLORS = [
+        'page', 'bg', 'bg-secondary', 'text', 'text-secondary', 'text-tertiary',
+        'accent', 'accent-secondary', 'on-accent', 'border', 'border-secondary',
+        'header-bg', 'header-text', 'header-border', 'footer-bg', 'footer-text', 'footer-border',
+    ];
+    const STEP = 160;
+    const FADE = 600;
+
+    if (window.CSS && CSS.registerProperty) {
+        COLORS.forEach(name => CSS.registerProperty({
+            name: `--color-${name}`,
+            syntax: '<color>',
+            inherits: true,
+            initialValue: '#000',
+        }));
+    }
 
     const lerp = (a, b, t) => a + (b - a) * t;
 
-    const parse = hex => {
-        const h = hex.replace('#', '');
+    const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+    const parse = color => {
+        if (color[0] !== '#') return color.match(/[\d.]+/g).slice(0, 3).map(Number);
+        const h = color.slice(1);
         const full = h.length === 3 ? [...h].map(c => c + c).join('') : h;
         return [0, 2, 4].map(i => parseInt(full.slice(i, i + 2), 16));
     };
 
+    const toHex = rgb => '#' + rgb.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+
     const mix = (a, b, t) => {
         const [ca, cb] = [parse(a), parse(b)];
-        return '#' + ca.map((v, i) => Math.round(lerp(v, cb[i], t)).toString(16).padStart(2, '0')).join('');
+        return toHex(ca.map((v, i) => lerp(v, cb[i], t)));
     };
 
     const rgba = (hex, a) => `rgba(${parse(hex).join(',')},${a})`;
@@ -23,12 +45,18 @@ window.Forest = (() => {
         return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
 
-    const tokens = el => {
-        const css = getComputedStyle(el);
-        const get = name => css.getPropertyValue(name).trim();
+    const tokens = theme => {
+        const probe = document.createElement('div');
+        probe.dataset.theme = theme;
+        document.body.append(probe);
+        const css = getComputedStyle(probe);
+        const get = name => toHex(parse(css.getPropertyValue(name).trim()));
         const page = get('--color-page');
         const accent = get('--color-accent');
+        const accent2 = get('--color-accent-secondary');
         const trunk = get('--color-border-secondary');
+        probe.remove();
+
         const [r, g, b] = parse(page);
         const dark = (0.299 * r + 0.587 * g + 0.114 * b) / 255 < 0.5;
 
@@ -36,11 +64,11 @@ window.Forest = (() => {
             dark,
             page,
             accent,
-            accent2: get('--color-accent-secondary'),
+            accent2,
             near: mix(trunk, '#000000', 0.45),
             far: dark ? mix(page, accent, 0.28) : mix(page, trunk, 0.25),
             mist: dark ? mix(page, accent, 0.18) : mix(page, '#ffffff', 0.6),
-            light: dark ? mix(accent, '#ffffff', 0.45) : get('--color-accent-secondary'),
+            light: dark ? mix(accent, '#ffffff', 0.45) : accent2,
         };
     };
 
@@ -49,16 +77,18 @@ window.Forest = (() => {
         const name = new URLSearchParams(location.search).get('forest') || 'trees';
         if (!root || !modes[name]) return;
 
-        root.dataset.forest = name;
-        const scene = modes[name](root, tokens(root));
+        const html = document.documentElement;
+        const button = root.querySelector('.leaf-regrow');
         const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
         const coarse = matchMedia('(pointer: coarse)').matches;
         const target = { x: 0, y: 0, on: 0 };
         const pointer = { x: 0, y: 0, on: 0 };
+        let scene;
         let size = '';
         let last = 0;
         let raf = 0;
         let timer = 0;
+        let busy = false;
 
         const resize = () => {
             const { width, height } = root.getBoundingClientRect();
@@ -67,6 +97,50 @@ window.Forest = (() => {
             size = next;
             scene.resize(Math.round(width), Math.round(height));
             if (still) scene.frame(0, 0, pointer);
+        };
+
+        const build = (mode, theme) => {
+            root.dataset.forest = mode;
+            scene = modes[mode](root, tokens(theme));
+            size = '';
+            resize();
+        };
+
+        const pick = () => {
+            const theme = html.dataset.theme;
+            const options = THEMES
+                .flatMap(t => Object.keys(modes).map(m => [t, m]))
+                .filter(([t, m]) => t !== theme || m !== root.dataset.forest);
+            return options[Math.floor(Math.random() * options.length)];
+        };
+
+        const stagger = (parts, apply) => {
+            parts.forEach((el, i) => setTimeout(() => apply(el), i * STEP));
+            return wait(parts.length * STEP + FADE);
+        };
+
+        const regrow = async () => {
+            if (busy) return;
+            busy = true;
+            button.classList.add('is-growing');
+
+            const [theme, mode] = pick();
+            const old = root.querySelector('.forest-stage');
+            html.dataset.theme = theme;
+
+            if (!still) await stagger([...old.children].reverse(), el => { el.style.opacity = 0; });
+            old.remove();
+            build(mode, theme);
+
+            if (!still) {
+                const parts = [...root.querySelector('.forest-stage').children];
+                parts.forEach(el => { el.style.opacity = 0; });
+                void root.offsetWidth;
+                await stagger(parts, el => { el.style.opacity = ''; });
+            }
+
+            button.classList.remove('is-growing');
+            busy = false;
         };
 
         const tick = now => {
@@ -112,7 +186,9 @@ window.Forest = (() => {
             timer = setTimeout(resize, 150);
         }).observe(root);
 
-        resize();
+        if (button) button.addEventListener('click', regrow);
+
+        build(name, html.dataset.theme);
         if (!still) play();
     };
 
