@@ -38,6 +38,14 @@ description: Eva Kaufman | Full-Stack Engineer
         </svg>
         more
     </a>
+
+    <button type="button" class="leaf leaf-regrow">
+        <svg class="leaf-art" viewBox="0 0 64 64" aria-hidden="true">
+            <path class="blade" d="M32 58 V34 M32 34 C20 34 12 26 12 14 C24 14 32 22 32 34Z M32 30 C32 18 40 10 52 10 C52 22 44 30 32 30Z" />
+            <path class="vein" d="M32 56 V32 M32 34 L18 20 M32 30 L46 16" />
+        </svg>
+        regrow
+    </button>
 </div>
 
 <script defer src="{{ '/assets/js/forest.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>

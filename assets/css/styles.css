@@ -21,6 +21,7 @@
 
 html {
     background:         var(--color-footer-bg);
+    transition:         all 1.4s ease;
 }
 
 body {
@@ -236,6 +237,88 @@ footer p {
 
 
 /* ==========================================================================
+   About page
+   ========================================================================== */
+
+.about {
+    display:            grid;
+    grid-template-columns: minmax(0, 1fr) 220px auto;
+    gap:                2rem;
+    align-items:        center;
+}
+
+.about-text p {
+    font-size:          1rem;
+    line-height:        1.6;
+}
+
+.about-photo {
+    margin:             0;
+    aspect-ratio:       3 / 4;
+    overflow:           hidden;
+    border:             1.5px solid color-mix(in srgb, var(--color-accent-secondary) 75%, transparent);
+    border-radius:      12px;
+}
+
+    .about-photo img {
+        display:        block;
+        width:          100%;
+        height:         100%;
+        object-fit:     cover;
+    }
+
+.photo-placeholder {
+    display:            flex;
+    align-items:        center;
+    justify-content:    center;
+    height:             100%;
+    background:         color-mix(in srgb, var(--color-accent) 14%, transparent);
+    color:              var(--color-text-secondary);
+}
+
+.stats {
+    display:            grid;
+    grid-template-columns: repeat(2, auto);
+    gap:                1rem;
+    margin:             0;
+    padding:            0;
+    list-style:         none;
+}
+
+.stat {
+    display:            flex;
+    flex-direction:     column;
+    align-items:        center;
+    justify-content:    center;
+    gap:                0.2rem;
+    width:              clamp(104px, 12vw, 128px);
+    aspect-ratio:       1;
+    padding:            0.5rem;
+    border:             1.5px solid color-mix(in srgb, var(--color-accent-secondary) 75%, transparent);
+    border-radius:      50%;
+    background:         radial-gradient(circle at 30% 24%, rgb(255 255 255 / 0.4), transparent 26%), radial-gradient(circle at 50% 50%, transparent 60%, color-mix(in srgb, var(--color-accent) 30%, transparent) 100%), color-mix(in srgb, var(--color-accent) 14%, transparent);
+    box-shadow:         0 14px 32px rgb(0 0 0 / 0.14);
+    text-align:         center;
+}
+
+    .stat:nth-child(even) {
+        translate:      0 1rem;
+    }
+
+.stat-value {
+    font-family:        var(--font-standout);
+    font-size:          1.8rem;
+    line-height:        1;
+}
+
+.stat-label {
+    font-size:          0.8rem;
+    line-height:        1.2;
+    color:              var(--color-text-secondary);
+}
+
+
+/* ==========================================================================
    Forest
    ========================================================================== */
 
@@ -286,6 +369,10 @@ footer p {
     height:             100%;
 }
 
+.forest-stage > * {
+    transition: opacity 0.6s ease;
+}
+
 .forest[data-forest]::before {
     display:            none;
 }
@@ -309,6 +396,7 @@ footer p {
     left:               var(--x);
     top:                var(--y);
     display:            flex;
+    padding:            0;
     flex-direction:     column;
     align-items:        center;
     justify-content:    center;
@@ -327,6 +415,7 @@ footer p {
     font-family:        var(--font-standout);
     font-size:          clamp(0.95rem, 1.4vw, 1.3rem);
     text-decoration:    none;
+    cursor:             pointer;
     animation:          bubble-in 0.9s cubic-bezier(0.2, 1.4, 0.4, 1) var(--delay) both,
                         drift 6s ease-in-out calc(var(--delay) + 0.9s) infinite alternate;
     transition:         border-color 0.25s, box-shadow 0.25s;
@@ -369,6 +458,20 @@ footer p {
 .leaf-about     { --x: 52%; --y: 24%; --delay: 0.6s; }
 .leaf-cv        { --x: 68%; --y: 50%; --delay: 0.9s; }
 .leaf-more      { --x: 48%; --y: 72%; --delay: 1.2s; }
+.leaf-regrow    { --x: 80%; --y: 78%; --delay: 1.5s; }
+
+.leaf-regrow {
+    width:              clamp(84px, 9vw, 116px);
+    font-size:          clamp(0.8rem, 1vw, 1rem);
+}
+
+.leaf-regrow.is-growing {
+    cursor:             progress;
+}
+
+.leaf-regrow.is-growing .leaf-art {
+    animation:          sway 0.8s ease-in-out infinite alternate;
+}
 
 @keyframes bubble-in {
     from { scale: 0; opacity: 0; }
@@ -378,6 +481,11 @@ footer p {
 @keyframes drift {
     from { transform: translateY(-6px); }
     to   { transform: translateY(6px); }
+}
+
+@keyframes sway {
+    from { rotate: -8deg; }
+    to   { rotate: 8deg; }
 }
 
 
@@ -394,10 +502,37 @@ footer p {
         transition:     none;
     }
 
+    .leaf-regrow.is-growing .leaf-art {
+        animation:      none;
+    }
+
+    html,
     .project,
     .skill,
     .clear-skills {
         transition:     none;
+    }
+}
+
+@media (max-width: 800px) {
+    .about {
+        grid-template-columns: 1fr;
+    }
+
+    .about-photo {
+        width:          100%;
+        max-width:      240px;
+        justify-self:   center;
+    }
+
+    .stats {
+        display: flex;
+        flex-wrap:      wrap;
+        justify-content: center;
+    }
+
+    .stat:nth-child(even) {
+        translate:      none;
     }
 }
 
@@ -422,4 +557,5 @@ footer p {
     .leaf-about     { --x: 70%; --y: 38%; }
     .leaf-cv        { --x: 30%; --y: 58%; }
     .leaf-more      { --x: 68%; --y: 80%; }
+    .leaf-regrow    { --x: 22%; --y: 84%; }
 }
